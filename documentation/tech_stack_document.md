@@ -1,90 +1,124 @@
-# Tech Stack Document
+# Tech Stack Document for sols-rng-roblox-starter
 
-This document explains the key technologies chosen for the **codeguide-starter** project. It’s written in everyday language so anyone—technical or not—can understand why each tool was picked and how it supports the application.
+This document explains, in everyday language, the technology choices behind the **sols-rng-roblox-starter** project. It lays out the tools and services used, why they were chosen, and how they work together to support a web companion site and backend API for a Roblox game like “Sol’s RNG.”
 
 ## 1. Frontend Technologies
-The frontend is everything the user sees and interacts with. For this project, we’ve used:
+
+The frontend is everything the player sees and interacts with in the browser. Here’s what we use and why:
 
 - **Next.js (App Router)**
-  - A React framework that makes page routing, server-side rendering, and API routes very simple.
-  - Enhances user experience by pre-rendering pages on the server or at build time, leading to faster initial load.
-- **React 18**
-  - The underlying library for building user interfaces with reusable components.
-  - Provides a smooth, interactive experience thanks to its virtual DOM and modern hooks.
-- **TypeScript**
-  - A superset of JavaScript that adds types (labels for data).
-  - Helps catch errors early during development and makes the code easier to maintain.
-- **CSS (globals.css & theme.css)**
-  - **globals.css** applies base styles (fonts, colors, resets) across the entire app.
-  - **dashboard/theme.css** defines the look and feel specific to the dashboard area.
-  - This separation keeps styles organized and avoids accidental style conflicts.
+  • Provides a modern web framework built on React.  
+  • Makes pages fast by pre-rendering content and splitting code automatically.  
+  • Gives us a clear structure for pages and API routes.
 
-By combining these tools, we have a clear structure (Next.js folders for pages and layouts), safer code (TypeScript), and flexible styling with vanilla CSS.
+- **React**
+  • A library for building user interfaces in a modular way (using components).  
+  • Lets us break the dashboard into reusable pieces (buttons, cards, tables).
+
+- **TypeScript**
+  • Adds “type checking” on top of JavaScript.  
+  • Catches mistakes early (before you even run the code).  
+  • Makes the code easier to read and maintain.
+
+- **Tailwind CSS (v4)**
+  • A utility-first CSS framework that gives us ready-made styling classes.  
+  • Speeds up design by letting us build layouts directly in our markup.  
+  • Keeps the CSS bundle small and performance high.
+
+- **shadcn/ui**
+  • A set of pre-built, customizable UI components (buttons, dialogs, form fields).  
+  • Ensures a consistent look and feel across the site.  
+  • Works seamlessly with Tailwind for quick theming.
+
+- **Responsive Design & Theming**
+  • Built-in dark mode and mobile-friendly layouts.  
+  • Players get a smooth experience whether they’re on desktop or phone.
 
 ## 2. Backend Technologies
-The backend handles data, user accounts, and the logic behind the scenes. Our choices here are:
 
-- **Next.js API Routes**
-  - Allows us to write server-side code (`route.ts` files) alongside our frontend in the same project.
-  - Runs on Node.js, so we can handle requests like sign-up, sign-in, and data fetching in one place.
-- **Node.js Runtime**
-  - The JavaScript environment on the server that executes our API routes.
-- **bcrypt** (npm package)
-  - A library for hashing passwords securely before storing them.
-  - Ensures that even if someone got access to our data, raw passwords aren’t visible.
-- **(Optional) NextAuth.js or JWT**
-  - While this starter kit shows a custom authentication flow, it can easily integrate services like NextAuth.js for email-based login or JWT (JSON Web Tokens) for stateless sessions.
+The backend handles data storage, business logic, and the API endpoints your Roblox game and the web dashboard talk to.
 
-These components work together to receive user credentials, verify or store them securely, manage sessions or tokens, and deliver protected data back to the frontend.
+- **Next.js API Routes**  
+  • Let us create HTTP endpoints (URLs) right alongside the frontend code.  
+  • Serve as the bridge between the game’s scripts (`HttpService`) and our database.
+
+- **Better Auth**  
+  • A ready-made authentication solution for sign-up, sign-in, and session management.  
+  • Can be extended later to link a player’s website account with their Roblox user ID.
+
+- **PostgreSQL**  
+  • A powerful, reliable relational database for storing structured game data (player stats, inventory, leaderboards).  
+  • Handles large amounts of data and complex queries efficiently.
+
+- **Drizzle ORM**  
+  • A type-safe way to define database schemas and work with data.  
+  • Catches mismatches between your code and database at compile time, reducing runtime errors.  
+  • Makes queries and updates clear and easy to read.
+
+- **(Future) Drizzle Kit**  
+  • A migration tool to manage database changes over time.  
+  • Ensures your production database stays in sync with your code’s schema.
 
 ## 3. Infrastructure and Deployment
-Infrastructure covers where and how we host the app, as well as how changes get delivered:
 
-- **Git & GitHub**
-  - Version control system (Git) and remote hosting (GitHub) keep track of all code changes and allow team collaboration.
-- **Vercel (or Netlify)**
-  - A popular hosting service optimized for Next.js, with one-click deployments and global content delivery.
-  - Automatically rebuilds and deploys the site whenever code is pushed to the main branch.
-- **GitHub Actions (CI/CD)**
-  - Automates tasks like linting (ESLint), formatting (Prettier), and running any tests you add.
-  - Ensures that only clean, tested code goes live.
+How we set up, manage, and deliver the application in a consistent way:
 
-Together, these tools provide a reliable, scalable setup where every code change is tested and deployed quickly, with minimal manual work.
+- **Docker & Docker Compose**  
+  • Containerize the app and database so that everyone on the team runs the same environment.  
+  • Spin up the whole stack (app + database) with a single command.
+
+- **pnpm**  
+  • A fast, efficient package manager that saves disk space and speeds up installs.
+
+- **Git & GitHub**  
+  • Version control system to track changes, collaborate, and review code.  
+  • Central repository for code and documentation.
+
+- **Vercel**  
+  • Hosting platform optimized for Next.js projects.  
+  • Automatic deployments triggered by each push to the main branch.  
+  • Built-in performance monitoring and analytics.
 
 ## 4. Third-Party Integrations
-While this starter kit is minimal by design, it already includes or can easily add:
 
-- **bcrypt**
-  - For secure password hashing (included as an npm dependency).
-- **NextAuth.js** (optional)
-  - A full-featured authentication library supporting email/password, OAuth, and more.
-- **Sentry or LogRocket** (optional)
-  - For real-time error tracking and performance monitoring in production.
+External services that add functionality without reinventing the wheel:
 
-These integrations help extend the app’s capabilities without building every feature from scratch.
+- **Better Auth**  
+  • Handles user registration, login, logout, and session storage securely.  
+  • Saves development time on rolling your own authentication.
+
+- **Vercel Analytics** (optional)  
+  • Monitor site performance and user traffic in real time.  
+  • Identify slow pages and optimize accordingly.
+
+- **Future Roblox OAuth**  
+  • Plan to add “Login with Roblox” so web accounts can be linked directly to Roblox profiles.
 
 ## 5. Security and Performance Considerations
-We’ve baked in several measures to keep users safe and the app running smoothly:
 
-Security:
-- Passwords are never stored in plain text—bcrypt hashes them with a random salt.
-- API routes can implement CSRF protection and input validation to block malicious requests.
-- Session tokens or cookies are marked secure and HttpOnly to prevent theft via JavaScript.
+We’ve put measures in place to keep user data safe and the experience snappy:
 
-Performance:
-- Server-side rendering (SSR) and static site generation (SSG) in Next.js deliver pages faster.
-- Code splitting and lazy-loaded components ensure users only download what they need.
-- Global CSS and theme files are small and cached by the browser for quick repeat visits.
+Security
+- **Authentication & Sessions**: Managed by Better Auth, ensuring passwords and sessions are handled securely.  
+- **API Keys & Tokens**: Game-facing endpoints can require a secret key so only your Roblox server can submit scores.  
+- **Environment Variables**: Sensitive data (database URLs, API keys) stored outside the code in secure config files.  
+- **Data Validation**: (Recommended) Use a tool like Zod in API routes to check incoming data and prevent malicious input.
 
-These strategies work together to give users a fast, secure experience every time.
+Performance
+- **Server-Side Rendering (SSR)**: Next.js pre-renders pages where possible for faster load times.  
+- **Code Splitting & Lazy Loading**: Only download the JavaScript needed for each page or component.  
+- **Optimized CSS**: Tailwind builds only the classes you use, keeping the stylesheet small.  
+- **Database Indexing**: Ensure frequent queries (like leaderboards) run quickly in PostgreSQL.
 
 ## 6. Conclusion and Overall Tech Stack Summary
-In building **codeguide-starter**, we chose technologies that:
 
-- Align with modern web standards (Next.js, React, TypeScript).
-- Provide a clear, file-based project structure for rapid onboarding.
-- Offer built-in support for server-side rendering, API routes, and static assets.
-- Emphasize security through password hashing, session management, and safe defaults.
-- Enable easy scaling and future enhancements via modular code and optional integrations.
+sols-rng-roblox-starter combines a modern web framework (Next.js), strong typing (TypeScript), and fast styling (Tailwind CSS + shadcn/ui) for the frontend. On the backend, we rely on Next.js API routes, Better Auth, PostgreSQL, and Drizzle ORM to securely manage data and expose game-facing endpoints. Docker, pnpm, GitHub, and Vercel power our development workflow and deployments, giving us consistency and scalability.
 
-This stack strikes a balance between simplicity for newcomers and flexibility for experienced teams. It accelerates development of a secure authentication flow and a polished dashboard, while leaving room to plug in databases, test suites, and advanced features as the project grows.
+This stack aligns perfectly with the goals of a Roblox companion site:
+
+- **Fast Setup**: A complete boilerplate so you can focus on your game’s Lua scripts.  
+- **Type Safety & Reliability**: Compile-time checks minimize bugs.  
+- **Scalability**: A containerized, fully managed deployment pipeline handles growth seamlessly.  
+- **Extensibility**: Clear separation between frontend, API, and database makes it easy to add new game features.
+
+With this foundation, building leaderboards, player dashboards, and admin panels for Sol’s RNG becomes straightforward—letting you spend more time on gameplay and less time on infrastructure.

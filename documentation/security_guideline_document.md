@@ -1,116 +1,118 @@
-# Security Guidelines for codeguide-starter
+# Security Guidelines for sols-rng-roblox-starter
 
-This document defines mandatory security principles and implementation best practices tailored to the **codeguide-starter** repository. It aligns with Security-by-Design, Least Privilege, Defense-in-Depth, and other core security tenets. All sections reference specific areas of the codebase (e.g., `/app/api/auth/route.ts`, CSS files, environment configuration) to ensure practical guidance.
+This document provides a comprehensive set of security best practices tailored to the `sols-rng-roblox-starter` full-stack template. It covers the design, implementation, and deployment phases, ensuring that your companion website, player dashboard, and backend API for the Roblox game adhere to industry-standard security principles.
 
 ---
 
 ## 1. Security by Design
 
-• Embed security from day one: review threat models whenever adding new features (e.g., new API routes, data fetching).
-• Apply “secure defaults” in Next.js configuration (`next.config.js`), enabling strict mode and disabling debug flags in production builds.
-• Maintain a security checklist in your PR template to confirm that each change has been reviewed against this guideline.
+•  Embed security reviews into every feature planning session (authentication, new API routes, database schemas).  
+•  Perform threat modeling for each new endpoint (e.g., `/api/game/…`) and data flow between Roblox `HttpService` and Next.js API routes.  
+•  Maintain a security checklist for pull requests, verifying input validation, output encoding, and dependency updates.
 
 ---
 
 ## 2. Authentication & Access Control
 
-### 2.1 Password Storage
-- Use **bcrypt** (or Argon2) with a per-user salt to hash passwords in `/app/api/auth/route.ts`.
-- Enforce a strong password policy on both client and server: minimum 12 characters, mixed case, numbers, and symbols.
+### 2.1 Web User Authentication
+
+•  Use Better Auth’s strongest hashing algorithm (bcrypt or Argon2) with unique salts for storing passwords.  
+•  Enforce a strong password policy: minimum length 10, mixed case, digits, and special characters.  
+•  Implement account lockout or rate-limited retries after repeated failed sign-in attempts.
 
 ### 2.2 Session Management
-- Issue sessions via Secure, HttpOnly, SameSite=strict cookies. Do **not** expose tokens to JavaScript.
-- Implement absolute and idle timeouts. For example, invalidate sessions after 30 minutes of inactivity.
-- Protect against session fixation by regenerating session IDs after authentication.
 
-### 2.3 Brute-Force & Rate Limiting
-- Apply rate limiting at the API layer (e.g., using `express-rate-limit` or Next.js middleware) on `/api/auth` to throttle repeated login attempts.
-- Introduce exponential backoff or temporary lockout after N failed attempts.
+•  Issue cryptographically secure session tokens; store them in HTTP-Only, Secure, SameSite=Strict cookies.  
+•  Enforce both idle and absolute session timeouts (e.g., 15 minutes idle, 8 hours absolute).  
+•  On logout or password change, invalidate server-side sessions immediately.
 
-### 2.4 Role-Based Access Control (Future)
-- Define user roles in your database model (e.g., `role = 'user' | 'admin'`).
-- Enforce server-side authorization checks in every protected route (e.g., in `dashboard/layout.tsx` loader functions).
+### 2.3 Game API Authentication
+
+•  Require an API key or HMAC signature on all game-facing endpoints (e.g., `/api/game/leaderboard/submit`).  
+•  Store API secrets outside source code (e.g., AWS Secrets Manager, Vault) and rotate them periodically.  
+•  Implement role-based access control (RBAC) for admin routes (`/admin/...`), ensuring only authorized web users or service accounts can access management features.
 
 ---
 
 ## 3. Input Handling & Processing
 
-### 3.1 Validate & Sanitize All Inputs
-- On **client** (`sign-up/page.tsx`, `sign-in/page.tsx`): perform basic format checks (email regex, password length).
-- On **server** (`/app/api/auth/route.ts`): re-validate inputs with a schema validator (e.g., `zod`, `Joi`).
-- Reject or sanitize any unexpected fields to prevent injection attacks.
+### 3.1 Input Validation
 
-### 3.2 Prevent Injection
-- If you introduce a database later, always use parameterized queries or an ORM (e.g., Prisma) rather than string concatenation.
-- Avoid dynamic `eval()` or template rendering with unsanitized user input.
+•  Use a schema-validation library (e.g., Zod) in every API route to enforce types, ranges, and formats on incoming JSON payloads.  
+•  Reject or sanitize unexpected fields and ensure numeric IDs (e.g., `robloxId`) fall within allowable ranges.
 
-### 3.3 Safe Redirects
-- When redirecting after login or logout, validate the target against an allow-list to prevent open redirects.
+### 3.2 Prevent Injection Attacks
+
+•  Leverage Drizzle ORM’s parameterized queries exclusively—never concatenate raw SQL.  
+•  For any raw queries, use prepared statements and escape all user-supplied data.
+
+### 3.3 Output Encoding
+
+•  In React templates, sanitize and encode all dynamic content to mitigate XSS.  
+•  Apply a strict Content Security Policy (CSP) in `next.config.js` or HTTP headers to restrict script sources.
 
 ---
 
 ## 4. Data Protection & Privacy
 
-### 4.1 Encryption & Secrets
-- Enforce HTTPS/TLS 1.2+ for all front-end ↔ back-end communications.
-- Never commit secrets—use environment variables and a secrets manager (e.g., AWS Secrets Manager, Vault).
+### 4.1 Encryption & Secret Management
 
-### 4.2 Sensitive Data Handling
-- Do ​not​ log raw passwords, tokens, or PII in server logs. Mask or redact any user identifiers.
-- If storing PII in `data.json` or a future database, classify it and apply data retention policies.
+•  Enforce TLS 1.2+ for all client/server and game/server communications.  
+•  Encrypt sensitive columns at rest when necessary (e.g., PII) using AES-256 or a managed database encryption feature.  
+•  Store all application secrets (DB credentials, API keys) in a secrets manager; local development may use `.env.local` but never commit it.
+
+### 4.2 Logging & Error Handling
+
+•  Sanitize logs to avoid leaking PII or sensitive tokens.  
+•  Return generic error messages to clients; log detailed stack traces only to secure, access-controlled logs (e.g., CloudWatch, Elasticsearch).
 
 ---
 
 ## 5. API & Service Security
 
-### 5.1 HTTPS Enforcement
-- In production, redirect all HTTP traffic to HTTPS (e.g., via Vercel’s redirect rules or custom middleware).
-
-### 5.2 CORS
-- Configure `next.config.js` or API middleware to allow **only** your front-end origin (e.g., `https://your-domain.com`).
-
-### 5.3 API Versioning & Minimal Exposure
-- Version your API routes (e.g., `/api/v1/auth`) to handle future changes without breaking clients.
-- Return only necessary fields in JSON responses; avoid leaking internal server paths or stack traces.
+•  Enforce HTTPS by redirecting all HTTP traffic to HTTPS and setting HSTS headers.  
+•  Implement rate limiting and IP-based throttling on game API endpoints to defend against DoS and brute-force attacks.  
+•  Configure CORS to allow only trusted origins (e.g., your game domain, admin domain).  
+•  Version your API (`/api/v1/game/...`) and deprecate old versions securely.
 
 ---
 
 ## 6. Web Application Security Hygiene
 
-### 6.1 CSRF Protection
-- Use anti-CSRF tokens for any state-changing API calls. Integrate Next.js CSRF middleware or implement synchronizer tokens stored in cookies.
-
-### 6.2 Security Headers
-- In `next.config.js` (or a custom server), add these headers:
-  - `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
-  - `X-Content-Type-Options: nosniff`
-  - `X-Frame-Options: DENY`
-  - `Referrer-Policy: no-referrer-when-downgrade`
-  - `Content-Security-Policy`: restrict script/style/src to self and trusted CDNs.
-
-### 6.3 Secure Cookies
-- Set `Secure`, `HttpOnly`, `SameSite=Strict` on all cookies. Avoid storing sensitive data in `localStorage`.
-
-### 6.4 Prevent XSS
-- Escape or encode all user-supplied data in React templates. Avoid `dangerouslySetInnerHTML` unless content is sanitized.
+•  Enable anti-CSRF protection on all state-changing forms using synchronizer tokens or Next.js built-in CSRF protection.  
+•  Hardening security headers:  
+  - `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`  
+  - `X-Content-Type-Options: nosniff`  
+  - `X-Frame-Options: DENY` or CSP `frame-ancestors 'none'`  
+  - `Referrer-Policy: no-referrer-when-downgrade`  
+•  Serve cookies with `HttpOnly`, `Secure`, and `SameSite=Strict` flags.  
+•  Use Subresource Integrity (SRI) hashes for any third-party scripts or styles loaded via CDNs.
 
 ---
 
 ## 7. Infrastructure & Configuration Management
 
-- Harden your hosting environment (e.g., Vercel/Netlify) by disabling unnecessary endpoints (GraphQL/GraphiQL playgrounds in production).
-- Rotate secrets and API keys regularly via your secrets manager.
-- Maintain minimal privileges: e.g., database accounts should only have read/write on required tables.
-- Keep Node.js, Next.js, and all system packages up to date.
+•  Harden your Docker images by using minimal base images (e.g., `node:alpine`) and dropping unnecessary Linux capabilities.  
+•  Ensure `docker-compose.yaml` does not expose PostgreSQL outside the Docker network.  
+•  Disable debug or verbose logging in production builds.  
+•  Regularly update your OS, container runtimes, Next.js, React, Drizzle ORM, and other dependencies to their latest patched versions.
 
 ---
 
 ## 8. Dependency Management
 
-- Commit and maintain `package-lock.json` to guarantee reproducible builds.
-- Integrate a vulnerability scanner (e.g., GitHub Dependabot, Snyk) to monitor and alert on CVEs in dependencies.
-- Trim unused packages; each added library increases the attack surface.
+•  Use a lockfile (`pnpm-lock.yaml`) to pin dependency versions and maintain reproducible builds.  
+•  Integrate an automated SCA tool (e.g., Dependabot, Snyk) to detect and fix vulnerable packages.  
+•  Audit and remove unused dependencies to reduce the attack surface.
 
 ---
 
-Adherence to these guidelines will ensure that **codeguide-starter** remains secure, maintainable, and resilient as it evolves. Regularly review and update this document to reflect new threats and best practices.
+## 9. Secure Development & Operations
+
+•  Include security checks in your CI pipeline: linting, type checks, automated tests, SAST, and SCA scans.  
+•  Enforce code reviews with a security checklist before merging any pull request.  
+•  Document your security policies, runbooks, and incident response procedures for the team.
+
+---
+
+Adhering to these guidelines will help you build and maintain a secure, resilient, and trustworthy companion site and API for your Roblox game. Flag any uncertainties or unusual requirements for a deeper security review.
